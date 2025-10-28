@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Karty Dyżurów ZRM – v3.1 (edycja + pasek miesięcy + pełna suma brutto)</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--text:#e5e7eb;--brand:#22c55e;--accent:#38bdf8;--danger:#ef4444;--gold:#f1c40f;--cyan:#2dd4bf;--pink:#f472b6;--green:#84cc16}
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(180deg,#0b1326,#0f172a);color:var(--text);font:16px/1.5 system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    .wrap{max-width:1180px;margin:24px auto;padding:0 16px}
+    h1{font-size:clamp(20px,3vw,32px);margin:0 0 8px}
+    .sub{color:var(--muted);margin-bottom:16px}
+    .card{background:rgba(17,24,39,.8);backdrop-filter: blur(6px);border:1px solid rgba(148,163,184,.15);border-radius:16px;padding:16px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+    label{font-size:12px;color:var(--muted)}
+    input,select,button,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.25);background:#0b1220;color:var(--text)}
+    input[type="datetime-local"]{font-variant-numeric:tabular-nums}
+    button{cursor:pointer;border:none}
+    .btn{background:var(--brand)} .btn:hover{filter:brightness(1.05)}
+    .btn-alt{background:var(--accent)} .btn-danger{background:var(--danger)}
+    .btn-ghost{background:#0b1220;border:1px solid rgba(148,163,184,.25)}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    .grid{display:grid;gap:12px}
+    @media(min-width:768px){.grid{grid-template-columns:repeat(12,1fr)}}
+    .kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    @media(min-width:640px){.kpi{grid-template-columns:repeat(5,1fr)}}
+    .k{background:#0b1220;border:1px dashed rgba(148,163,184,.25);border-radius:14px;padding:12px;text-align:center}
+    .k b{font-size:22px;display:block}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid rgba(148,163,184,.15)}
+    th{color:var(--muted);text-align:left;font-weight:600}
+    tr:hover td{background:rgba(56,189,248,.06)}
+    .right{text-align:right}
+    .muted{color:var(--muted)}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.15);color:#7dd3fc;font-size:12px}
+    .footer{color:var(--muted);font-size:12px;text-align:center;margin:16px 0}
+
+    /* tabs */
+    .tabs{display:flex;gap:8px;margin-bottom:12px}
+    .tab{padding:10px 14px;border-radius:999px;background:#0b1220;border:1px solid rgba(148,163,184,.25);cursor:pointer}
+    .tab.active{background:var(--accent);color:#001a22;font-weight:700}
+    .panel{display:none}
+    .panel.active{display:block}
+
+    /* summary colors */
+    .bg-gold{background:rgba(241,196,15,.12)}
+    .bg-cyan{background:rgba(45,212,191,.12)}
+    .bg-pink{background:rgba(244,114,182,.12)}
+    .bg-green{background:rgba(132,204,22,.12)}
+    .bg-black{background:rgba(0,0,0,.4)}
+    .sumrow td{font-weight:700}
+    .section-title{font-weight:800;letter-spacing:.3px}
+
+    /* month bar */
+    .monthbar{display:flex;align-items:center;gap:8px}
+    .monthlist{display:flex;gap:6px;overflow:auto;padding:6px;border:1px dashed rgba(148,163,184,.25);border-radius:12px}
+    .monthbtn{padding:8px 10px;border-radius:10px;background:#0b1220;border:1px solid rgba(148,163,184,.25);white-space:nowrap;cursor:pointer}
+    .monthbtn.active{background:var(--accent);color:#00222c;font-weight:700}
+    .prog{height:10px;background:#0b1220;border:1px solid rgba(148,163,184,.25);border-radius:999px;overflow:hidden}
+    .prog>span{display:block;height:100%;background:var(--brand);width:0%}
+
+    .edit-btn{background:#475569}
+    .save-btn{background:#22c55e}
+    .cancel-btn{background:#ef4444}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🟢 Karty Dyżurów ZRM – v3.1</h1>
+    <div class="sub">Wracamy do v3, ale z <b>edytowaniem wpisów</b>, wygodnym <b>paskiem wyboru miesiąca</b> i <b>sumą brutto z dodatkami</b> w KPI. Zapis lokalny (<span class="pill">offline</span>), eksport CSV i PDF.</div>
+
+    <!-- USTAWIENIA STAWEK I DODATKÓW -->
+    <section class="card" id="settings">
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <h3 style="margin:0">Stawki (brutto / godz.) i dodatki</h3>
+        <small class="muted">Zmiany zapisują się automatycznie</small>
+      </div>
+      <div class="grid" style="margin-top:10px">
+        <div style="grid-column:span 2"><label>Kierowca ZRM</label><input type="number" id="rate_kierowca" step="0.01" placeholder="np. 69"/></div>
+        <div style="grid-column:span 2"><label>Kierowca Baza</label><input type="number" id="rate_kierowca_baza" step="0.01" placeholder="np. 69"/></div>
+        <div style="grid-column:span 2"><label>Kierownik S</label><input type="number" id="rate_s" step="0.01" placeholder="np. 56"/></div>
+        <div style="grid-column:span 2"><label>Kierownik P</label><input type="number" id="rate_p" step="0.01" placeholder="np. 56"/></div>
+        <div style="grid-column:span 2"><label>Dodatek wyjazdowy (%)</label><input type="number" id="rate_wyjazd_pct" step="0.1" placeholder="30"/></div>
+        <div style="grid-column:span 2"><label>Dodatek kierownika (zł/h)</label><input type="number" id="rate_kier_dod" step="0.01" placeholder="10"/></div>
+        <div style="grid-column:span 2"><label>Dodatek kier. 2‑os (zł/h)</label><input type="number" id="rate_kier_2os" step="0.01" placeholder="10"/></div>
+        <div style="grid-column:span 2"><label>Waluta</label><input id="currency" placeholder="zł"/></div>
+        <div style="grid-column:span 2"><label>Cel godzin / miesiąc</label><input type="number" id="goal_hours" step="1" placeholder="np. 300"/></div>
+        <div style="grid-column:span 2;align-self:end"><button class="btn-alt" id="resetRates">Przywróć przykładowe</button></div>
+      </div>
+    </section>
+
+    <!-- FILTRY GŁÓWNE z PASKIEM MIESIĘCY -->
+    <section class="card" style="margin-top:12px">
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <div class="monthbar" style="gap:8px">
+          <button class="btn-ghost" id="prevMonth">◀</button>
+          <div id="monthLabel" style="min-width:180px;font-weight:700"></div>
+          <button class="btn-ghost" id="nextMonth">▶</button>
+          <div class="monthlist" id="monthList"></div>
+        </div>
+        <div class="row" style="gap:8px">
+          <button id="printBtn">Drukuj / PDF</button>
+          <button class="btn-alt" id="exportCsvBtn">Eksport CSV</button>
+        </div>
+      </div>
+      <div class="kpi" style="margin-top:12px">
+        <div class="k"><span class="muted">Łącznie godzin</span><b id="k_total">0</b></div>
+        <div class="k"><span class="muted">Liczba dyżurów</span><b id="k_shifts">0</b></div>
+        <div class="k"><span class="muted">Średnio / dyżur</span><b id="k_avg">0</b></div>
+        <div class="k"><span class="muted">Suma brutto (w tym dodatki)</span><b id="k_total_pay">0</b></div>
+        <div class="k"><span class="muted">Postęp celu</span><b><span id="k_goal">0%</span></b></div>
+      </div>
+      <div class="prog" title="Postęp godzin"><span id="goalBar"></span></div>
+    </section>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <div class="tab active" data-tab="drv">KIEROWCA ZRM / KIEROWCA</div>
+      <div class="tab" data-tab="mgr">KIEROWNIK ZRM P / S</div>
+      <div class="tab" data-tab="sum">PODSUMOWANIE MIESIĄCA</div>
+    </div>
+
+    <!-- PANEL: KIEROWCA -->
+    <section class="card panel active" id="panel_drv">
+      <div class="grid" style="grid-template-columns:repeat(12,1fr);gap:12px">
+        <div style="grid-column:span 4">
+          <label for="start_dt_drv">Od (data + godzina)</label>
+          <input type="datetime-local" id="start_dt_drv" />
+        </div>
+        <div style="grid-column:span 4">
+          <label for="end_dt_drv">Do (data + godzina)</label>
+          <input type="datetime-local" id="end_dt_drv" />
+        </div>
+        <div style="grid-column:span 2">
+          <label for="station_drv">Jednostka / ZRM</label>
+          <input id="station_drv" placeholder="np. W01-071" />
+        </div>
+        <div style="grid-column:span 2">
+          <label for="role_drv">Funkcja</label>
+          <select id="role_drv">
+            <option value="Kierowca">Kierowca</option>
+            <option value="Kierowca Baza">Kierowca Baza</option>
+          </select>
+        </div>
+        <div style="grid-column:span 12">
+          <label for="notes_drv">Notatka (opcjonalnie)</label>
+          <textarea id="notes_drv" rows="2" placeholder="np. 24h, zamiana, nocny wyjazd"></textarea>
+        </div>
+        <div class="row" style="grid-column:span 12;gap:10px">
+          <button class="btn" id="addBtn_drv">Dodaj dyżur (kierowca)</button>
+          <span class="muted" id="hint_drv"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL: KIEROWNIK -->
+    <section class="card panel" id="panel_mgr">
+      <div class="grid" style="grid-template-columns:repeat(12,1fr);gap:12px">
+        <div style="grid-column:span 4">
+          <label for="start_dt_mgr">Od (data + godzina)</label>
+          <input type="datetime-local" id="start_dt_mgr" />
+        </div>
+        <div style="grid-column:span 4">
+          <label for="end_dt_mgr">Do (data + godzina)</label>
+          <input type="datetime-local" id="end_dt_mgr" />
+        </div>
+        <div style="grid-column:span 2">
+          <label for="station_mgr">Jednostka / ZRM</label>
+          <input id="station_mgr" placeholder="np. W01-071" />
+        </div>
+        <div style="grid-column:span 2">
+          <label for="role_mgr">Funkcja</label>
+          <select id="role_mgr">
+            <option value="Kierownik S">Kierownik S</option>
+            <option value="Kierownik P">Kierownik P</option>
+          </select>
+        </div>
+        <div style="grid-column:span 12">
+          <label for="notes_mgr">Notatka (opcjonalnie)</label>
+          <textarea id="notes_mgr" rows="2" placeholder="np. 24h, 2‑os zespół, zamiana"></textarea>
+        </div>
+        <div class="row" style="grid-column:span 12;gap:10px">
+          <button class="btn" id="addBtn_mgr">Dodaj dyżur (kierownik)</button>
+          <span class="muted" id="hint_mgr"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL: PODSUMOWANIE -->
+    <section class="card panel" id="panel_sum">
+      <div id="summaryTable"></div>
+    </section>
+
+    <!-- LISTA WSZYSTKICH DYZUROW -->
+    <section class="card" id="listCard" style="margin-top:12px">
+      <h3 style="margin:0 0 8px">Wszystkie dyżury (wybrany miesiąc)</h3>
+      <div style="overflow:auto">
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th>Start</th>
+              <th>Koniec</th>
+              <th>Godziny</th>
+              <th>Stawka bazowa</th>
+              <th>Kwota bazowa</th>
+              <th>Jednostka</th>
+              <th>Funkcja</th>
+              <th>Notatka</th>
+              <th class="right">Akcje</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="footer">Made for Adrian • v3.1. Edycja + pasek miesięcy + pełna suma brutto.</div>
+  </div>
+
+<script>
+const STORE_KEY = 'zrm_shifts_v31';
+const RATES_KEY = 'zrm_rates_v21';
+let shifts = load(STORE_KEY) || [];
+let rates = load(RATES_KEY) || {
+  'Kierowca': 69,
+  'Kierowca Baza': 69,
+  'Kierownik S': 56,
+  'Kierownik P': 56,
+  wyjazd_pct: 30,
+  dod_kier: 10,
+  dod_kier_2os: 10,
+  currency: 'zł',
+  goal_hours: 300
+};
+
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+function load(key){ try{ return JSON.parse(localStorage.getItem(key)) }catch(e){ return null } }
+function save(key,val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+function fmtDT(d){ try{ return new Date(d).toLocaleString('pl-PL',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) }catch(e){ return '' } }
+function hoursBetween(startISO,endISO){ const ms = new Date(endISO) - new Date(startISO); return ms>0 ? ms/3600000 : 0; }
+function dec2hm(dec){ const h = Math.floor(dec); const m = Math.round((dec - h)*60); return `${h}:${String(m).padStart(2,'0')}`; }
+function ym(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}` }
+function monthOf(iso){ const d=new Date(iso); return ym(d); }
+
+function addShift(rec){ rec.id = crypto.randomUUID(); shifts.push(rec); save(STORE_KEY,shifts); ensureMonths(); render(); }
+function removeShift(id){ shifts = shifts.filter(x=>x.id!==id); save(STORE_KEY,shifts); render(); }
+function updateShift(id, data){ const i = shifts.findIndex(s=>s.id===id); if(i>-1){ shifts[i] = {...shifts[i], ...data}; save(STORE_KEY,shifts); render(); } }
+
+function bindRates(){
+  $('#rate_kierowca').value = rates['Kierowca'];
+  $('#rate_kierowca_baza').value = rates['Kierowca Baza'];
+  $('#rate_s').value = rates['Kierownik S'];
+  $('#rate_p').value = rates['Kierownik P'];
+  $('#rate_wyjazd_pct').value = rates.wyjazd_pct;
+  $('#rate_kier_dod').value = rates.dod_kier;
+  $('#rate_kier_2os').value = rates.dod_kier_2os;
+  $('#currency').value = rates.currency;
+  $('#goal_hours').value = rates.goal_hours;
+}
+
+['rate_kierowca','rate_kierowca_baza','rate_s','rate_p','rate_wyjazd_pct','rate_kier_dod','rate_kier_2os','currency','goal_hours']
+  .forEach(id=>{
+    document.getElementById(id).addEventListener('input', ()=>{
+      rates['Kierowca'] = Number($('#rate_kierowca').value)||0;
+      rates['Kierowca Baza'] = Number($('#rate_kierowca_baza').value)||0;
+      rates['Kierownik S'] = Number($('#rate_s').value)||0;
+      rates['Kierownik P'] = Number($('#rate_p').value)||0;
+      rates.wyjazd_pct = Number($('#rate_wyjazd_pct').value)||0;
+      rates.dod_kier = Number($('#rate_kier_dod').value)||0;
+      rates.dod_kier_2os = Number($('#rate_kier_2os').value)||0;
+      rates.currency = $('#currency').value || 'zł';
+      rates.goal_hours = Number($('#goal_hours').value)||300;
+      save(RATES_KEY,rates); render();
+    });
+  });
+$('#resetRates').onclick = ()=>{ rates={ 'Kierowca':69,'Kierowca Baza':69,'Kierownik S':56,'Kierownik P':56, wyjazd_pct:30, dod_kier:10, dod_kier_2os:10, currency:'zł', goal_hours:300}; save(RATES_KEY,rates); render(); };
+
+let currentMonth = ym(new Date());
+function ensureMonths(){
+  // rebuild month list covering min(shifts) .. max(shifts) plus +/-3 months
+  const months = new Set(shifts.map(s=>monthOf(s.start)));
+  months.add(currentMonth);
+  const list = Array.from(months).sort();
+  const ml = $('#monthList'); ml.innerHTML='';
+  list.forEach(m=>{
+    const btn = document.createElement('button');
+    btn.className = 'monthbtn' + (m===currentMonth?' active':'');
+    btn.textContent = m;
+    btn.onclick = ()=>{ currentMonth = m; render(); };
+    ml.appendChild(btn);
+  });
+  $('#monthLabel').textContent = new Date(currentMonth+'-01').toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+}
+$('#prevMonth').onclick = ()=>{ const d=new Date(currentMonth+'-01'); d.setMonth(d.getMonth()-1); currentMonth=ym(d); ensureMonths(); render(); }
+$('#nextMonth').onclick = ()=>{ const d=new Date(currentMonth+'-01'); d.setMonth(d.getMonth()+1); currentMonth=ym(d); ensureMonths(); render(); }
+
+function render(){
+  bindRates(); ensureMonths();
+  // Tabela dyżurów
+  const tbody = $('#tbl tbody');
+  tbody.innerHTML='';
+  const rows = shifts.filter(s=> monthOf(s.start)===currentMonth ).sort((a,b)=> a.start.localeCompare(b.start));
+  let totalH=0, totalBase=0;
+  for(const r of rows){
+    const hrs = +hoursBetween(r.start,r.end).toFixed(2);
+    const base = (rates[r.role]||0) * hrs;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${fmtDT(r.start)}</td>
+      <td>${fmtDT(r.end)}</td>
+      <td>${hrs.toFixed(2)} (${dec2hm(hrs)})</td>
+      <td>${(rates[r.role]||0).toFixed(2)} ${rates.currency}</td>
+      <td>${base.toFixed(2)} ${rates.currency}</td>
+      <td>${r.station||''}</td>
+      <td>${r.role}</td>
+      <td>${r.notes||''}</td>
+      <td class="right">
+        <button class="edit-btn" data-edit="${r.id}">Edytuj</button>
+        <button class="btn-danger" data-del="${r.id}">Usuń</button>
+      </td>`;
+    tbody.appendChild(tr);
+    totalH += hrs; totalBase += base;
+  }
+  // KPI: pełna suma brutto (baza + dodatki)
+  const full = totalWithAdditions(currentMonth);
+  $('#k_total').textContent = totalH.toFixed(2);
+  $('#k_shifts').textContent = rows.length;
+  $('#k_avg').textContent = rows.length? (totalH/rows.length).toFixed(2) : '0';
+  $('#k_total_pay').textContent = `${full.toFixed(2)} ${rates.currency}`;
+  const pct = Math.min(100, Math.round(100*totalH/(rates.goal_hours||300)));
+  $('#k_goal').textContent = pct + '%';
+  $('#goalBar').style.width = pct + '%';
+
+  // bind actions
+  $$('#tbl [data-del]').forEach(btn=> btn.onclick = ()=> removeShift(btn.getAttribute('data-del')));
+  $$('#tbl [data-edit]').forEach(btn=> btn.onclick = ()=> enterEdit(btn.getAttribute('data-edit')));
+
+  // Podsumowanie miesiąca w układzie jak na screenie
+  renderSummary(currentMonth);
+}
+
+function sumHoursByRole(month, role){
+  return shifts.filter(s=> monthOf(s.start)===month && s.role===role)
+               .reduce((a,b)=> a + hoursBetween(b.start,b.end), 0);
+}
+function money(val){ return `${val.toFixed(2)} ${rates.currency}` }
+
+function totalWithAdditions(m){
+  const hrs_drv = sumHoursByRole(m,'Kierowca');
+  const hrs_baza = sumHoursByRole(m,'Kierowca Baza');
+  const hrs_s = sumHoursByRole(m,'Kierownik S');
+  const hrs_p = sumHoursByRole(m,'Kierownik P');
+  const wyjKier = rates['Kierowca'] * (rates.wyjazd_pct/100) * hrs_drv;
+  const wyjS = rates['Kierownik S'] * (rates.wyjazd_pct/100) * hrs_s;
+  const wyjP = rates['Kierownik P'] * (rates.wyjazd_pct/100) * hrs_p;
+  const base = rates['Kierowca']*hrs_drv + rates['Kierowca Baza']*hrs_baza + rates['Kierownik S']*hrs_s + rates['Kierownik P']*hrs_p;
+  const kierAdd = rates.dod_kier * (hrs_s + hrs_p);
+  const twoAdd = rates.dod_kier_2os * hrs_p; // przyjmujemy, że 2‑os dotyczy P (jak w Twoim przykładzie)
+  return base + wyjKier + wyjS + wyjP + kierAdd + twoAdd;
+}
+
+function renderSummary(m){
+  const el = $('#summaryTable');
+  const hrs_drv = sumHoursByRole(m,'Kierowca');
+  const hrs_baza = sumHoursByRole(m,'Kierowca Baza');
+  const hrs_s = sumHoursByRole(m,'Kierownik S');
+  const hrs_p = sumHoursByRole(m,'Kierownik P');
+
+  const wyjKier = rates['Kierowca'] * (rates.wyjazd_pct/100);
+  const wyjS = rates['Kierownik S'] * (rates.wyjazd_pct/100);
+  const wyjP = rates['Kierownik P'] * (rates.wyjazd_pct/100);
+
+  const tbl = document.createElement('table');
+  tbl.innerHTML = `
+    <thead>
+      <tr>
+        <th style="width:40%">Pracownik</th>
+        <th>Stawka</th>
+        <th>Godzin</th>
+        <th>Wynagrodz.</th>
+        <th>Nadg.</th>
+        <th>Łącznie</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Kierowca ZRM -->
+      <tr class="bg-gold section-title"><td colspan="6">KIEROWCA ZRM</td></tr>
+      <tr class="bg-gold">
+        <td>KIEROWCA ZRM</td>
+        <td>${money(rates['Kierowca'])}</td>
+        <td>${dec2hm(hrs_drv)}</td>
+        <td class="right">${money(rates['Kierowca']*hrs_drv)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(rates['Kierowca']*hrs_drv)}</td>
+      </tr>
+      <tr class="bg-gold">
+        <td>DODATEK WYJAZDOWY ZRM ${rates.wyjazd_pct}%</td>
+        <td>${money(wyjKier)}</td>
+        <td>${dec2hm(hrs_drv)}</td>
+        <td class="right">${money(wyjKier*hrs_drv)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(wyjKier*hrs_drv)}</td>
+      </tr>
+      <tr class="bg-black sumrow"><td colspan="5">SUMA WYPŁATY ZA KIEROWCĘ ZRM</td><td class="right">${money(rates['Kierowca']*hrs_drv + wyjKier*hrs_drv)}</td></tr>
+
+      <!-- Kierownik S -->
+      <tr class="bg-cyan section-title"><td colspan="6">KIEROWNIK ZRM ( S )</td></tr>
+      <tr class="bg-cyan">
+        <td>KIEROWNIK ZRM ( S )</td>
+        <td>${money(rates['Kierownik S'])}</td>
+        <td>${dec2hm(hrs_s)}</td>
+        <td class="right">${money(rates['Kierownik S']*hrs_s)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(rates['Kierownik S']*hrs_s)}</td>
+      </tr>
+      <tr class="bg-cyan">
+        <td>DODATEK WYJAZDOWY ZRM ${rates.wyjazd_pct}%</td>
+        <td>${money(wyjS)}</td>
+        <td>${dec2hm(hrs_s)}</td>
+        <td class="right">${money(wyjS*hrs_s)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(wyjS*hrs_s)}</td>
+      </tr>
+      <tr class="bg-cyan">
+        <td>DODATEK KIEROWNIKA ZRM</td>
+        <td>${money(rates.dod_kier)}</td>
+        <td>${dec2hm(hrs_s)}</td>
+        <td class="right">${money(rates.dod_kier*hrs_s)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(rates.dod_kier*hrs_s)}</td>
+      </tr>
+      <tr class="bg-black sumrow"><td colspan="5">SUMA WYPŁATY ZA KIEROWNIKA ZRM ( S )</td><td class="right">${money(rates['Kierownik S']*hrs_s + wyjS*hrs_s + rates.dod_kier*hrs_s)}</td></tr>
+
+      <!-- Kierownik P -->
+      <tr class="bg-pink section-title"><td colspan="6">KIEROWNIK ZRM ( P )</td></tr>
+      <tr class="bg-pink">
+        <td>KIEROWNIK ZRM ( P )</td>
+        <td>${money(rates['Kierownik P'])}</td>
+        <td>${dec2hm(hrs_p)}</td>
+        <td class="right">${money(rates['Kierownik P']*hrs_p)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(rates['Kierownik P']*hrs_p)}</td>
+      </tr>
+      <tr class="bg-pink">
+        <td>DODATEK WYJAZDOWY ZRM ${rates.wyjazd_pct}%</td>
+        <td>${money(wyjP)}</td>
+        <td>${dec2hm(hrs_p)}</td>
+        <td class="right">${money(wyjP*hrs_p)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(wyjP*hrs_p)}</td>
+      </tr>
+      <tr class="bg-pink">
+        <td>DODATEK KIEROWNIKA ZRM</td>
+        <td>${money(rates.dod_kier)}</td>
+        <td>${dec2hm(hrs_p)}</td>
+        <td class="right">${money(rates.dod_kier*hrs_p)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(rates.dod_kier*hrs_p)}</td>
+      </tr>
+      <tr class="bg-pink">
+        <td>DODATEK KIER. ZA ZESPÓŁ 2‑OSOBOWY</td>
+        <td>${money(rates.dod_kier_2os)}</td>
+        <td>${dec2hm(hrs_p)}</td>
+        <td class="right">${money(rates.dod_kier_2os*hrs_p)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(rates.dod_kier_2os*hrs_p)}</td>
+      </tr>
+      <tr class="bg-black sumrow"><td colspan="5">SUMA WYPŁATY ZA KIEROWNIKA ZRM ( P )</td><td class="right">${money(rates['Kierownik P']*hrs_p + wyjP*hrs_p + rates.dod_kier*hrs_p + rates.dod_kier_2os*hrs_p)}</td></tr>
+
+      <!-- Kierowca baza -->
+      <tr class="bg-green section-title"><td colspan="6">KIEROWCA BAZA (REZERWA / TRANSPORT)</td></tr>
+      <tr class="bg-green">
+        <td>KIEROWCA BAZA</td>
+        <td>${money(rates['Kierowca Baza'])}</td>
+        <td>${dec2hm(hrs_baza)}</td>
+        <td class="right">${money(rates['Kierowca Baza']*hrs_baza)}</td>
+        <td class="right">${money(0)}</td>
+        <td class="right">${money(rates['Kierowca Baza']*hrs_baza)}</td>
+      </tr>
+      <tr class="bg-black sumrow"><td colspan="5">SUMA WYPŁATY ZA REZERWĘ / TRANSPORT</td><td class="right">${money(rates['Kierowca Baza']*hrs_baza)}</td></tr>
+    </tbody>`;
+
+  el.innerHTML = '';
+  el.appendChild(tbl);
+}
+
+// Edycja w wierszu
+function enterEdit(id){
+  const tr = $(`#tbl [data-edit='${id}']`).closest('tr');
+  const rec = shifts.find(s=>s.id===id);
+  if(!tr || !rec) return;
+  tr.innerHTML = `
+    <td><input type="datetime-local" id="e_start" value="${rec.start.slice(0,16)}"></td>
+    <td><input type="datetime-local" id="e_end" value="${rec.end.slice(0,16)}"></td>
+    <td class="muted">auto</td>
+    <td class="muted">auto</td>
+    <td class="muted">auto</td>
+    <td><input id="e_station" value="${rec.station||''}"></td>
+    <td>
+      <select id="e_role">
+        <option ${rec.role==='Kierowca'?'selected':''}>Kierowca</option>
+        <option ${rec.role==='Kierowca Baza'?'selected':''}>Kierowca Baza</option>
+        <option ${rec.role==='Kierownik S'?'selected':''}>Kierownik S</option>
+        <option ${rec.role==='Kierownik P'?'selected':''}>Kierownik P</option>
+      </select>
+    </td>
+    <td><input id="e_notes" value="${(rec.notes||'').replace(/"/g,'&quot;')}"></td>
+    <td class="right">
+      <button class="save-btn" onclick="saveEdit('${id}')">Zapisz</button>
+      <button class="cancel-btn" onclick="render()">Anuluj</button>
+    </td>`;
+}
+function saveEdit(id){
+  const start = $('#e_start').value; const end = $('#e_end').value; const station = $('#e_station').value.trim(); const role = $('#e_role').value; const notes = $('#e_notes').value.trim();
+  if(!start||!end||new Date(end)<=new Date(start)) return alert('Sprawdź daty/godziny.');
+  updateShift(id,{start,end,station,role,notes});
+}
+
+// Tabs
+$$('.tab').forEach(t=> t.onclick = ()=>{
+  $$('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  const id = t.getAttribute('data-tab');
+  $$('.panel').forEach(p=> p.classList.remove('active'));
+  if(id==='drv') $('#panel_drv').classList.add('active');
+  if(id==='mgr') $('#panel_mgr').classList.add('active');
+  if(id==='sum') $('#panel_sum').classList.add('active');
+});
+
+// Add buttons
+$('#addBtn_drv').onclick = ()=>{
+  const start=$('#start_dt_drv').value,end=$('#end_dt_drv').value,station=$('#station_drv').value.trim(),role=$('#role_drv').value,notes=$('#notes_drv').value.trim();
+  if(!start||!end) return $('#hint_drv').textContent='Uzupełnij pola.';
+  if(new Date(end)<=new Date(start)) return $('#hint_drv').textContent='Koniec po początku (24h -> dzień później).';
+  addShift({start,end,station,role,notes}); $('#notes_drv').value=''; $('#hint_drv').textContent='Dodano.';
+}
+$('#addBtn_mgr').onclick = ()=>{
+  const start=$('#start_dt_mgr').value,end=$('#end_dt_mgr').value,station=$('#station_mgr').value.trim(),role=$('#role_mgr').value,notes=$('#notes_mgr').value.trim();
+  if(!start||!end) return $('#hint_mgr').textContent='Uzupełnij pola.';
+  if(new Date(end)<=new Date(start)) return $('#hint_mgr').textContent='Koniec po początku (24h -> dzień później).';
+  addShift({start,end,station,role,notes}); $('#notes_mgr').value=''; $('#hint_mgr').textContent='Dodano.';
+}
+
+// Export CSV (wszystkie w miesiącu)
+$('#exportCsvBtn').onclick = () => {
+  const m = currentMonth;
+  const header = ['Start','Koniec','Godziny (dzies.)','Godziny (H:MM)','Funkcja','Jednostka','Stawka','Kwota','Notatka'];
+  const rows = shifts.filter(s=>monthOf(s.start)===m).map(s=>{
+    const hrs = +hoursBetween(s.start,s.end).toFixed(2);
+    const base = (rates[s.role]||0)*hrs;
+    return [fmtDT(s.start),fmtDT(s.end),hrs.toFixed(2),dec2hm(hrs),s.role,s.station||'',(rates[s.role]||0).toFixed(2)+' '+rates.currency, base.toFixed(2)+' '+rates.currency, (s.notes||'').replace(/\n/g,' ')];
+  });
+  const csv = [header,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `dyzury_${m}.csv`; a.click();
+}
+
+$('#printBtn').onclick = ()=> window.print();
+
+(function init(){
+  const now = new Date(); currentMonth = ym(now);
+  // podpowiedź 24h
+  const start = new Date(); start.setHours(7,0,0,0); const end = new Date(start.getTime()+24*3600000);
+  $('#start_dt_drv').value = start.toISOString().slice(0,16); $('#end_dt_drv').value = end.toISOString().slice(0,16);
+  $('#start_dt_mgr').value = start.toISOString().slice(0,16); $('#end_dt_mgr').value = end.toISOString().slice(0,16);
+  render();
+})();
+
+</script>
+</body>
+</html>
